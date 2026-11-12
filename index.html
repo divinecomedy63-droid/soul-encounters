@@ -1116,6 +1116,51 @@ body {
 .theme-list[open] .theme-list-head { margin-bottom: 9px; }
 .theme-list[open] .theme-list-head::after { content: ' \25B4'; }
 .theme-list-head:hover { color: var(--gold-light); }
+
+/* ── Clear "Tap to read / Tap to close" pills (Nov 2026) ───────────── */
+.why-themes-summary::after,
+.theme-list-head::after { content: none !important; }
+.why-themes-summary,
+.theme-list-head { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.why-themes-summary { padding: 15px 0 14px; }
+.tap-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 18px;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(197,165,90,0.16);
+  font-family: 'Philosopher', sans-serif;
+  font-size: 0.82rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--gold-light);
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+.tap-pill.small { padding: 5px 14px; font-size: 0.72rem; border-width: 1.5px; }
+.tap-pill .chev { font-size: 1.15em; line-height: 1; display: inline-block; transition: transform 0.25s ease; }
+.why-themes-summary:hover .tap-pill,
+.theme-list-head:hover .tap-pill,
+.about-practice-trigger:hover .tap-pill { background: rgba(197,165,90,0.3); }
+.why-themes[open] > .why-themes-summary .tap-pill .chev,
+.theme-list[open] > .theme-list-head .tap-pill .chev { transform: rotate(180deg); }
+.tap-pill .when-open { display: none; }
+.why-themes[open] > .why-themes-summary .tap-pill .when-open,
+.theme-list[open] > .theme-list-head .tap-pill .when-open { display: inline; }
+.why-themes[open] > .why-themes-summary .tap-pill .when-closed,
+.theme-list[open] > .theme-list-head .tap-pill .when-closed { display: none; }
+.why-themes-summary:focus-visible,
+.theme-list-head:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; border-radius: 8px; }
+.why-themes-close {
+  display: block; margin: 18px auto 0;
+  padding: 7px 18px;
+  border: 1.5px solid var(--gold); border-radius: 999px;
+  background: transparent; color: var(--gold-light);
+  font-family: 'Philosopher', sans-serif; font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+}
+.why-themes-close:hover { background: rgba(197,165,90,0.22); }
+.about-practice-trigger { flex-direction: column; gap: 8px; padding: 13px 20px 12px; }
+.about-practice-trigger .tap-pill { padding: 5px 15px; font-size: 0.74rem; }
+.about-practice-trigger > .about-trigger-arrow { display: none; }
 .theme-list-items {
   margin: 0;
   padding: 0;
@@ -3370,6 +3415,7 @@ body.modal-open #se-audio-toggle {
   <div class="about-practice-trigger" id="aboutTrigger" onclick="openTutorialModal()">
     <span class="about-trigger-text" id="aboutTriggerText">New to Psalmody?</span>
     <span class="about-trigger-arrow">▼</span>
+    <span class="tap-pill"><span>Tap to learn more</span> <span class="chev" aria-hidden="true">&#9662;</span></span>
   </div>
 
   <!-- Breathing circle + Timer -->
@@ -3487,11 +3533,11 @@ body.modal-open #se-audio-toggle {
 
   <!-- Journey Intro -->
   <details class="why-themes">
-    <summary class="why-themes-summary">Before You Start: Why the Weekly Themes?</summary>
+    <summary class="why-themes-summary"><span>Before You Start: Why the Weekly Themes?</span><span class="tap-pill"><span class="when-closed">Tap to read</span><span class="when-open">Tap to close</span> <span class="chev" aria-hidden="true">&#9662;</span></span></summary>
     <div class="why-themes-body">
       <p class="why-themes-lede">Context is all.</p>
 
-      <p>If contemporary neuro-biological, psychological, and emotional-social sciences can concur on one core truth &mdash; it&rsquo;s this.</p>
+      <p>If contemporary neuro-biological, psychological, and emotional-social sciences can concur on one core truth, it&rsquo;s this one: context is all.</p>
 
       <p>To see why an emphasis on themes helps us engage, one need only look as far as your favorite poem or song lyric (which we do in Practices 6 and 7): what makes them so relatable, so great? Exactly! Their context as your context; their themes are our themes. William Blake&rsquo;s <a href="https://www.poetryfoundation.org/poems/43687/the-tyger" target="_blank" rel="noopener">Tyger</a> still gets my hairs to stand up if I let myself imagine an encounter with a 500-pound tiger in the wild!</p>
 
@@ -3507,7 +3553,7 @@ body.modal-open #se-audio-toggle {
       <p>Jung was careful about what an archetype is and is not. They are, he wrote, <em>&ldquo;organs of the pre-rational psyche&hellip; eternally inherited forms and ideas which have at first no specific content.&rdquo;</em> The pattern of your life is real; the themes we embody from our life-contexts are uniquely our own. An archetype becomes something only <em>&ldquo;when it has become conscious and is therefore filled out with the material of conscious experience.&rdquo;</em> And Jung found the strongest of them not in myth but in ordinary life &mdash; in <em>&ldquo;the most ordinary, everyday events, immediate realities like husband, wife, father, mother, child.&rdquo;</em> So a theme is not a diagnosis. It is a name for something your life may already be doing &mdash; and a name, once you have it, makes a thing easier to bring to God.</p>
 
       <details class="theme-list">
-        <summary class="theme-list-head">Index of Thirteen Applied Themes</summary>
+        <summary class="theme-list-head"><span>Index of Thirteen Applied Themes</span><span class="tap-pill small"><span class="when-closed">Tap to view</span><span class="when-open">Tap to close</span> <span class="chev" aria-hidden="true">&#9662;</span></span></summary>
         <ul class="theme-list-items">
           <li><span class="theme-week">Week 1:</span> <b>The Seeker</b> &mdash; holy restlessness; the longing that starts the journey</li>
           <li><span class="theme-week">Week 2:</span> <b>The Innocent</b> &mdash; trust before disillusionment; learning to be held</li>
@@ -3526,6 +3572,7 @@ body.modal-open #se-audio-toggle {
       </details>
 
       <p>You can either take them in order as they appear in the App, or select a theme yourself &mdash; a candle with that theme &mdash; which describes your own context and needs now.</p>
+      <button type="button" class="why-themes-close" onclick="var d=this.closest('details');d.open=false;d.scrollIntoView({behavior:'smooth',block:'start'});">Close &#9652;</button>
     </div>
   </details>
 
