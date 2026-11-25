@@ -509,6 +509,121 @@ body {
 }
 .practice-intro-skip:hover { color: var(--gold); }
 
+/* ── A word from Brother Jonah (Psalmody introduction) ──────────── */
+.jonah-word {
+  margin: 0 0 22px;
+  border: 1px solid rgba(197,165,90,0.28);
+  border-radius: 14px;
+  background: rgba(245,238,214,0.04);
+  overflow: hidden;
+}
+.jonah-word[hidden] { display: none; }
+.jonah-portrait {
+  position: relative;
+  overflow: hidden;
+  background: #efe9da;
+  line-height: 0;
+}
+.jonah-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 60%;
+  transition: transform 1.2s ease;
+}
+/* Warm candlelight that brightens with his voice (opacity set from JS). */
+.jonah-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 24%, rgba(255,214,140,0.55) 0%, rgba(255,196,110,0.22) 34%, rgba(255,196,110,0) 66%);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 0.12s linear;
+}
+.jonah-word.speaking .jonah-portrait img {
+  animation: jonahBreathe 5.5s ease-in-out infinite;
+}
+@keyframes jonahBreathe {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50%      { transform: scale(1.018) translateY(-0.4%); }
+}
+.jonah-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.jonah-play {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: rgba(197,165,90,0.14);
+  color: var(--gold-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.jonah-play:hover { background: rgba(197,165,90,0.26); }
+.jonah-play svg { width: 18px; height: 18px; }
+.jonah-play .jonah-ico-pause { display: none; }
+.jonah-word.speaking .jonah-play .jonah-ico-play { display: none; }
+.jonah-word.speaking .jonah-play .jonah-ico-pause { display: block; }
+.jonah-meta { flex: 1 1 auto; min-width: 0; }
+.jonah-label {
+  font-family: 'Philosopher', sans-serif;
+  font-size: 0.76em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.jonah-sub {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1.02em;
+  color: var(--parchment-dim);
+  margin-top: 2px;
+}
+.jonah-progress {
+  height: 2px;
+  margin-top: 8px;
+  background: rgba(197,165,90,0.2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.jonah-progress-fill {
+  height: 100%;
+  width: 0;
+  background: var(--gold);
+}
+.jonah-words {
+  border-top: 1px solid rgba(197,165,90,0.16);
+  padding: 8px 14px 12px;
+}
+.jonah-words summary {
+  font-family: 'Lora', Georgia, serif;
+  font-style: italic;
+  font-size: 0.86em;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.jonah-words p {
+  font-family: 'Lora', Georgia, serif;
+  font-size: 0.95em;
+  line-height: 1.7;
+  color: var(--parchment-dim);
+  margin: 8px 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jonah-word.speaking .jonah-portrait img { animation: none; }
+  .jonah-glow { display: none; }
+}
+
 .reliquary-need-label {
   font-family: 'Cormorant Garamond', serif;
   font-style: italic;
@@ -3250,6 +3365,30 @@ body.modal-open #se-audio-toggle {
     <h2 class="practice-intro-title"><span class="practice-intro-no" id="practiceIntroEyebrow">Practice 1:</span> <span id="practiceIntroTitle">Psalmody &amp; Scripture</span></h2>
     <div class="practice-intro-need" id="practiceIntroNeed"></div>
   </div>
+  <!-- A word from Brother Jonah. Shown for Psalmody only (see jonahWord script).
+       Needs brother-jonah.jpg and brother-jonah-intro.mp3 in the repo root;
+       if either file is missing the whole block stays hidden. -->
+  <div class="jonah-word" id="jonahWord" hidden>
+    <div class="jonah-portrait">
+      <img id="jonahImg" alt="Brother Jonah, a hooded Cistercian monk, painted in ink and watercolor">
+      <div class="jonah-glow" id="jonahGlow"></div>
+    </div>
+    <div class="jonah-bar">
+      <button class="jonah-play" id="jonahPlay" type="button" aria-label="Play a word from Brother Jonah">
+        <svg class="jonah-ico-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="jonah-ico-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <div class="jonah-meta">
+        <div class="jonah-label">A word from Brother Jonah</div>
+        <div class="jonah-sub" id="jonahSub">Tap to hear him &middot; half a minute</div>
+        <div class="jonah-progress"><div class="jonah-progress-fill" id="jonahFill"></div></div>
+      </div>
+    </div>
+    <details class="jonah-words">
+      <summary>Read his words</summary>
+      <p>Welcome, friend. I&rsquo;m Brother Jonah. I&rsquo;ve spent a good many years learning to sit still, and I can report that it&rsquo;s harder than it looks and better than it sounds. So don&rsquo;t hurry here. Read the psalm slowly, the way you&rsquo;d walk through an orchard, not the way you&rsquo;d cross a parking lot. If your mind wanders, let it wander; it generally comes home when it gets hungry. Nobody is grading this. Just begin, and let the silence do some of the work.</p>
+    </details>
+  </div>
   <div class="practice-intro-body" id="practiceIntroBody"></div>
   <div class="practice-intro-actions">
     <button class="practice-intro-enter" id="practiceIntroEnter">Enter this practice &rarr;</button>
@@ -3762,6 +3901,8 @@ window.stopCardAudio = window.stopCardAudio || function () {};
   function showScreen(id) {
   // Stop any playing speech audio when navigating away
   if (audioPlaying) stopAudio();
+  // Brother Jonah stops talking when the screen changes.
+  if (window.jonahWord) window.jonahWord.stop();
 
   // Stop ambient chant ONLY when returning to home. This preserves the chant
   // through the menu→practice transitions (e.g., reliquary tap → theme list
@@ -4738,6 +4879,9 @@ function openPracticeIntro(type) {
   } else if (type === 'buddhist') {
     initCardAudio('Mountain%20Breath%20Mantra.mp3', 'Chant');
   }
+
+  // Brother Jonah's spoken welcome appears on the Psalmody introduction only.
+  if (window.jonahWord) window.jonahWord.show(type);
 }
 
 // Both buttons lead into the practice; the second simply records the
@@ -5980,6 +6124,8 @@ switchWeek(currentWeek);
   let _audio       = null;
   let _toggleBtn   = null;
   let _fadeTimer   = null;
+  let _label       = 'Chant';
+  let _held        = false;   // chant paused so a spoken voice can be heard
 
   const TARGET_VOLUME  = 0.28;
   const FADE_DURATION  = 2000;
@@ -6028,7 +6174,9 @@ switchWeek(currentWeek);
     const start = performance.now();
     function step(now) {
       const elapsed  = now - start;
-      const progress = Math.min(elapsed / FADE_DURATION, 1);
+      // Clamp at 0: the first frame's timestamp can be slightly earlier than
+      // `start`, which made the volume negative, threw, and left the chant silent.
+      const progress = Math.max(0, Math.min(elapsed / FADE_DURATION, 1));
       audioEl.volume = TARGET_VOLUME * (1 - Math.pow(1 - progress, 3));
       if (progress < 1) _fadeTimer = requestAnimationFrame(step);
     }
@@ -6040,6 +6188,7 @@ switchWeek(currentWeek);
     if (window.stopWelcomeAudio) window.stopWelcomeAudio();
     stopCardAudio();
     label = label || 'Chant';
+    _label = label;
     _audio         = new Audio(src);
     _audio.loop    = true;
     _audio.preload = 'auto';
@@ -6076,6 +6225,39 @@ switchWeek(currentWeek);
     const el = document.getElementById(BTN_ID);
     if (el) el.remove();
     _toggleBtn = null;
+    _held = false;
+  };
+
+  // Pause the chant while a spoken voice (Brother Jonah) plays, then bring it
+  // back afterwards. Only resumes a chant that was actually playing when held,
+  // so a chant the listener paused themselves stays paused.
+  window.holdCardAudio = function () {
+    if (!_audio || _audio.paused) return;
+    _held = true;
+    if (_fadeTimer) { cancelAnimationFrame(_fadeTimer); _fadeTimer = null; }
+    _audio.pause();
+    if (_toggleBtn) {
+      _toggleBtn.innerHTML = ICON_PLAY + `<span>${_label}</span>`;
+      _toggleBtn.setAttribute('aria-label', 'Play ambient audio');
+    }
+  };
+
+  window.releaseCardAudio = function () {
+    if (!_held) return;
+    _held = false;
+    if (!_audio || !_audio.paused) return;
+    const a = _audio;
+    const p = a.play();
+    if (p !== undefined) {
+      p.then(() => {
+        if (_audio !== a) return;
+        _fadeIn(a);
+        if (_toggleBtn) {
+          _toggleBtn.innerHTML = ICON_PAUSE + `<span>${_label}</span>`;
+          _toggleBtn.setAttribute('aria-label', 'Pause ambient audio');
+        }
+      }).catch(() => {});
+    }
   };
 
 })();
@@ -6167,6 +6349,187 @@ switchWeek(currentWeek);
   } else {
     _arm();
   }
+})();
+</script>
+
+<script>
+/* ============================================================
+   SOUL ENCOUNTERS — A WORD FROM BROTHER JONAH
+   A short spoken welcome on the Psalmody introduction screen.
+   Plays only when tapped. While he speaks the portrait breathes
+   and a candlelight glow follows the loudness of his voice.
+
+   Files (repo root):  brother-jonah.jpg  ·  brother-jonah-intro.mp3
+   If either is missing, the block simply stays hidden.
+
+   The glow is driven by a loudness envelope decoded from the MP3 in
+   the background; playback itself stays on a plain <audio> element so
+   it behaves like the psalm recordings (e.g. with the iPhone silent
+   switch). If decoding is unavailable a gentle steady pulse is used.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const IMG_SRC   = 'brother-jonah.jpg';
+  const AUDIO_SRC = 'brother-jonah-intro.mp3';
+  const SHOW_FOR  = { psalmody: true };
+  const STEP      = 0.05;   // seconds per envelope sample
+
+  const box  = document.getElementById('jonahWord');
+  const img  = document.getElementById('jonahImg');
+  const glow = document.getElementById('jonahGlow');
+  const btn  = document.getElementById('jonahPlay');
+  const sub  = document.getElementById('jonahSub');
+  const fill = document.getElementById('jonahFill');
+  if (!box || !img || !btn) { window.jonahWord = { show: function () {}, stop: function () {} }; return; }
+
+  const IDLE_TEXT = sub ? sub.innerHTML : '';
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let audio     = null;
+  let wanted    = false;   // current intro is one Jonah appears on
+  let imgOk     = false;
+  let audioBad  = false;
+  let envelope  = null;    // Float32Array of 0..1 loudness, one per STEP
+  let envTried  = false;
+  let rafId     = null;
+  let level     = 0;
+
+  function refresh() { box.hidden = !(wanted && imgOk && !audioBad); }
+
+  img.addEventListener('load',  function () { imgOk = true;  refresh(); });
+  img.addEventListener('error', function () { imgOk = false; refresh(); });
+
+  function ensureAudio() {
+    if (audio) return audio;
+    audio = new Audio(AUDIO_SRC);
+    audio.preload = 'auto';
+    audio.setAttribute('disableRemotePlayback', '');
+    audio.addEventListener('ended', function () { finish(true); });
+    audio.addEventListener('error', function () { audioBad = true; finish(false); refresh(); });
+    return audio;
+  }
+
+  // Decode the MP3 once, off to the side, to get a loudness curve.
+  function loadEnvelope() {
+    if (envTried || reduceMotion) return;
+    envTried = true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !window.fetch) return;
+    fetch(AUDIO_SRC).then(function (r) {
+      if (!r.ok) throw new Error('missing');
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      const ctx = new AC();
+      return new Promise(function (resolve, reject) {
+        const p = ctx.decodeAudioData(buf, resolve, reject);
+        if (p && p.then) p.then(resolve, reject);
+      }).then(function (decoded) {
+        if (ctx.close) { try { ctx.close(); } catch (e) {} }
+        return decoded;
+      });
+    }).then(function (decoded) {
+      const data = decoded.getChannelData(0);
+      const win  = Math.max(1, Math.floor(decoded.sampleRate * STEP));
+      const n    = Math.ceil(data.length / win);
+      const env  = new Float32Array(n);
+      let peak = 0;
+      for (let i = 0; i < n; i++) {
+        let sum = 0;
+        const end = Math.min(data.length, (i + 1) * win);
+        for (let j = i * win; j < end; j += 4) sum += data[j] * data[j];
+        const rms = Math.sqrt(sum / Math.max(1, (end - i * win) / 4));
+        env[i] = rms;
+        if (rms > peak) peak = rms;
+      }
+      if (peak > 0) for (let i = 0; i < n; i++) env[i] = Math.min(1, env[i] / peak);
+      envelope = env;
+    }).catch(function () { envelope = null; });
+  }
+
+  function tick() {
+    if (!audio || audio.paused) { rafId = null; return; }
+    const t = audio.currentTime;
+    let target;
+    if (envelope) {
+      const i = Math.min(envelope.length - 1, Math.max(0, Math.floor(t / STEP)));
+      target = envelope[i];
+    } else {
+      target = 0.35 + 0.2 * Math.sin(t * 2.2);   // steady, gentle fallback
+    }
+    // Quick to brighten, slow to dim, like a flame.
+    level += (target - level) * (target > level ? 0.35 : 0.08);
+    if (glow) glow.style.opacity = (0.15 + 0.85 * level).toFixed(3);
+    if (fill && audio.duration) fill.style.width = (100 * t / audio.duration).toFixed(1) + '%';
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function setSpeaking(on) {
+    box.classList.toggle('speaking', on);
+    btn.setAttribute('aria-label', on ? 'Pause Brother Jonah' : 'Play a word from Brother Jonah');
+    if (!on) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      level = 0;
+      if (glow) glow.style.opacity = '0';
+    }
+  }
+
+  function finish(completed) {
+    setSpeaking(false);
+    if (completed) {
+      if (fill) fill.style.width = '0';
+      if (sub) sub.innerHTML = 'Tap to hear him again';
+    }
+    if (window.releaseCardAudio) window.releaseCardAudio();
+  }
+
+  function play() {
+    const a = ensureAudio();
+    loadEnvelope();
+    if (window.holdCardAudio) window.holdCardAudio();
+    const p = a.play();
+    const started = function () {
+      setSpeaking(true);
+      if (sub) sub.innerHTML = 'Brother Jonah is speaking&hellip;';
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+    if (p !== undefined) {
+      p.then(started).catch(function () { finish(false); });
+    } else {
+      started();
+    }
+  }
+
+  function pause() {
+    if (audio && !audio.paused) audio.pause();
+    setSpeaking(false);
+    if (sub) sub.innerHTML = 'Paused &middot; tap to continue';
+    if (window.releaseCardAudio) window.releaseCardAudio();
+  }
+
+  btn.addEventListener('click', function () {
+    if (audio && !audio.paused) pause(); else play();
+  });
+
+  window.jonahWord = {
+    // Called when a practice introduction opens.
+    show: function (type) {
+      wanted = !!SHOW_FOR[type];
+      if (wanted && !img.getAttribute('src')) img.src = IMG_SRC;   // load on first need
+      if (sub) sub.innerHTML = IDLE_TEXT;
+      if (fill) fill.style.width = '0';
+      refresh();
+    },
+    // Called on every screen change.
+    stop: function () {
+      if (audio) {
+        if (!audio.paused) audio.pause();
+        try { audio.currentTime = 0; } catch (e) {}
+      }
+      setSpeaking(false);
+      if (window.releaseCardAudio) window.releaseCardAudio();
+    }
+  };
 })();
 </script>
 
