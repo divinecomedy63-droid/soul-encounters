@@ -531,6 +531,8 @@ body {
   transform-origin: 50% 60%;
   transition: transform 1.2s ease;
 }
+.jonah-portrait video { display: block; width: 100%; height: auto; }
+.jonah-portrait video[hidden] { display: none; }
 /* Warm candlelight that brightens with his voice (opacity set from JS). */
 .jonah-glow {
   position: absolute;
@@ -3366,11 +3368,13 @@ body.modal-open #se-audio-toggle {
     <div class="practice-intro-need" id="practiceIntroNeed"></div>
   </div>
   <!-- A word from Brother Jonah. Shown for Psalmody only (see jonahWord script).
-       Needs brother-jonah.jpg and brother-jonah-intro.mp3 in the repo root;
-       if either file is missing the whole block stays hidden. -->
+       Plays the talking video brother-jonah-intro.mp4 when it is in the repo root;
+       otherwise falls back to brother-jonah.jpg with brother-jonah-intro.mp3
+       (and stays hidden if those are missing too). -->
   <div class="jonah-word" id="jonahWord" hidden>
     <div class="jonah-portrait">
       <img id="jonahImg" alt="Brother Jonah, a hooded Cistercian monk, painted in ink and watercolor">
+      <video id="jonahVideo" playsinline webkit-playsinline preload="metadata" hidden aria-label="Brother Jonah speaking"></video>
       <div class="jonah-glow" id="jonahGlow"></div>
     </div>
     <div class="jonah-bar">
@@ -3386,7 +3390,7 @@ body.modal-open #se-audio-toggle {
     </div>
     <details class="jonah-words">
       <summary>Read his words</summary>
-      <p>Welcome, friend. I&rsquo;m Brother Jonah. I&rsquo;ve spent a good many years learning to sit still, and I can report that it&rsquo;s harder than it looks and better than it sounds. So don&rsquo;t hurry here. Read the psalm slowly, the way you&rsquo;d walk through an orchard, not the way you&rsquo;d cross a parking lot. If your mind wanders, let it wander; it generally comes home when it gets hungry. Nobody is grading this. Just begin, and let the silence do some of the work.</p>
+      <p>Welcome, friend. I&rsquo;m Brother Jonah. I&rsquo;ve spent a good many years learning to sit still, and I can report that it&rsquo;s harder than it looks and better than it sounds. So don&rsquo;t hurry here. Read the psalm slowly, the way you&rsquo;d walk through an orchard, not the way you&rsquo;d cross a parking lot. If your mind wanders, let it wander; it returns to center whenever you welcome it back. Nobody is grading this. Just begin, and let the silence do some of the work.</p>
     </details>
   </div>
   <div class="practice-intro-body" id="practiceIntroBody"></div>
@@ -6359,8 +6363,10 @@ switchWeek(currentWeek);
    Plays only when tapped. While he speaks the portrait breathes
    and a candlelight glow follows the loudness of his voice.
 
-   Files (repo root):  brother-jonah.jpg  ·  brother-jonah-intro.mp3
-   If either is missing, the block simply stays hidden.
+   Files (repo root):  brother-jonah-intro.mp4 (talking video, preferred)
+                       brother-jonah.jpg  ·  brother-jonah-intro.mp3 (fallback)
+   If the video is missing the still portrait and MP3 are used; if those
+   are missing too, the block simply stays hidden.
 
    The glow is driven by a loudness envelope decoded from the MP3 in
    the background; playback itself stays on a plain <audio> element so
@@ -6372,6 +6378,7 @@ switchWeek(currentWeek);
 
   const IMG_SRC   = 'brother-jonah.jpg';
   const AUDIO_SRC = 'brother-jonah-intro.mp3';
+  const VIDEO_SRC = 'brother-jonah-intro.mp4';
   const SHOW_FOR  = { psalmody: true };
   const STEP      = 0.05;   // seconds per envelope sample
 
@@ -6381,6 +6388,7 @@ switchWeek(currentWeek);
   const btn  = document.getElementById('jonahPlay');
   const sub  = document.getElementById('jonahSub');
   const fill = document.getElementById('jonahFill');
+  const video = document.getElementById('jonahVideo');
   if (!box || !img || !btn) { window.jonahWord = { show: function () {}, stop: function () {} }; return; }
 
   const IDLE_TEXT = sub ? sub.innerHTML : '';
@@ -6395,7 +6403,42 @@ switchWeek(currentWeek);
   let rafId     = null;
   let level     = 0;
 
-  function refresh() { box.hidden = !(wanted && imgOk && !audioBad); }
+  let useVideo     = false;  // talking video found on the server
+  let videoChecked = false;
+
+  function refresh() { box.hidden = !(wanted && (useVideo || (imgOk && !audioBad))); }
+
+  // Go back to the still portrait and MP3 if the video cannot play.
+  function videoOff() {
+    if (!useVideo) return;
+    useVideo = false;
+    video.hidden = true;
+    img.style.display = '';
+    if (glow) glow.style.display = '';
+    audio = null;
+    finish(false);
+    refresh();
+  }
+
+  // Look for the talking video once; use it when it is there.
+  function checkVideo() {
+    if (videoChecked || !video || !window.fetch) return;
+    videoChecked = true;
+    fetch(VIDEO_SRC, { method: 'HEAD' }).then(function (r) {
+      if (!r.ok) return;
+      if (audio && !audio.paused) return;   // already speaking from the MP3
+      useVideo = true;
+      video.setAttribute('disableRemotePlayback', '');
+      video.addEventListener('ended', function () { finish(true); });
+      video.addEventListener('error', videoOff);
+      video.src = VIDEO_SRC + '#t=0.001';   // shows the first frame as the portrait
+      video.hidden = false;
+      img.style.display = 'none';
+      if (glow) glow.style.display = 'none';
+      audio = video;                         // playback now runs on the video
+      refresh();
+    }).catch(function () {});
+  }
 
   img.addEventListener('load',  function () { imgOk = true;  refresh(); });
   img.addEventListener('error', function () { imgOk = false; refresh(); });
@@ -6412,7 +6455,7 @@ switchWeek(currentWeek);
 
   // Decode the MP3 once, off to the side, to get a loudness curve.
   function loadEnvelope() {
-    if (envTried || reduceMotion) return;
+    if (envTried || reduceMotion || useVideo) return;
     envTried = true;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !window.fetch) return;
@@ -6459,7 +6502,7 @@ switchWeek(currentWeek);
     }
     // Quick to brighten, slow to dim, like a flame.
     level += (target - level) * (target > level ? 0.35 : 0.08);
-    if (glow) glow.style.opacity = (0.15 + 0.85 * level).toFixed(3);
+    if (glow && !useVideo) glow.style.opacity = (0.15 + 0.85 * level).toFixed(3);
     if (fill && audio.duration) fill.style.width = (100 * t / audio.duration).toFixed(1) + '%';
     rafId = requestAnimationFrame(tick);
   }
@@ -6479,6 +6522,7 @@ switchWeek(currentWeek);
     if (completed) {
       if (fill) fill.style.width = '0';
       if (sub) sub.innerHTML = 'Tap to hear him again';
+      if (useVideo) { try { video.currentTime = 0.001; } catch (e) {} }
     }
     if (window.releaseCardAudio) window.releaseCardAudio();
   }
@@ -6516,6 +6560,7 @@ switchWeek(currentWeek);
     show: function (type) {
       wanted = !!SHOW_FOR[type];
       if (wanted && !img.getAttribute('src')) img.src = IMG_SRC;   // load on first need
+      if (wanted) checkVideo();
       if (sub) sub.innerHTML = IDLE_TEXT;
       if (fill) fill.style.width = '0';
       refresh();
@@ -6524,7 +6569,7 @@ switchWeek(currentWeek);
     stop: function () {
       if (audio) {
         if (!audio.paused) audio.pause();
-        try { audio.currentTime = 0; } catch (e) {}
+        try { audio.currentTime = useVideo ? 0.001 : 0; } catch (e) {}
       }
       setSpeaking(false);
       if (window.releaseCardAudio) window.releaseCardAudio();
