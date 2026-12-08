@@ -508,6 +508,13 @@ body {
   text-decoration-color: rgba(155,142,120,0.5);
 }
 .practice-intro-skip:hover { color: var(--gold); }
+/* Skip control at the top of the introduction, beside Brother Jonah. */
+.practice-intro-skip-top {
+  width: auto;
+  margin: 0 0 12px auto;
+  padding: 4px 0;
+  text-align: right;
+}
 
 /* ── A word from Brother Jonah (Psalmody introduction) ──────────── */
 .jonah-word {
@@ -3367,6 +3374,7 @@ body.modal-open #se-audio-toggle {
     <h2 class="practice-intro-title"><span class="practice-intro-no" id="practiceIntroEyebrow">Practice 1:</span> <span id="practiceIntroTitle">Psalmody &amp; Scripture</span></h2>
     <div class="practice-intro-need" id="practiceIntroNeed"></div>
   </div>
+  <button class="practice-intro-skip practice-intro-skip-top" id="practiceIntroSkip" type="button">Skip the introduction &rarr;</button>
   <!-- A word from Brother Jonah. Shown for Psalmody only (see jonahWord script).
        Plays the talking video brother-jonah-intro.mp4 when it is in the repo root;
        otherwise falls back to brother-jonah.jpg with brother-jonah-intro.mp3
@@ -3396,7 +3404,6 @@ body.modal-open #se-audio-toggle {
   <div class="practice-intro-body" id="practiceIntroBody"></div>
   <div class="practice-intro-actions">
     <button class="practice-intro-enter" id="practiceIntroEnter">Enter this practice &rarr;</button>
-    <button class="practice-intro-skip" id="practiceIntroSkip">Skip the introduction next time &mdash; take me straight in</button>
   </div>
 </div>
 
@@ -4888,8 +4895,9 @@ function openPracticeIntro(type) {
   if (window.jonahWord) window.jonahWord.show(type);
 }
 
-// Both buttons lead into the practice; the second simply records the
-// preference so future taps bypass the introduction.
+// Both controls lead into the practice. "Skip the introduction" skips it
+// this one time only; the introduction (and Brother Jonah) opens again on
+// the next visit, so nobody opts out for good by accident.
 document.addEventListener('DOMContentLoaded', function () {
   const enterBtn = document.getElementById('practiceIntroEnter');
   const skipBtn  = document.getElementById('practiceIntroSkip');
@@ -4897,7 +4905,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (pendingIntroType) openPracticeMenu(pendingIntroType);
   });
   if (skipBtn) skipBtn.addEventListener('click', function () {
-    try { localStorage.setItem('se_skipIntros', '1'); } catch (e) {}
     if (pendingIntroType) openPracticeMenu(pendingIntroType);
   });
 });
@@ -4913,12 +4920,12 @@ function enterReliquary() {
   showScreen('journeyScreen');
 }
 
-// Card entry point: show the introduction unless the user has opted out.
+// Card entry point: always show the introduction. Earlier versions let a
+// visitor switch introductions off permanently; that saved setting is
+// cleared here so they come back for everyone.
 function enterPracticeFromCard(type) {
-  let skip = false;
-  try { skip = localStorage.getItem('se_skipIntros') === '1'; } catch (e) {}
-  if (skip) { openPracticeMenu(type); }
-  else { openPracticeIntro(type); }
+  try { localStorage.removeItem('se_skipIntros'); } catch (e) {}
+  openPracticeIntro(type);
 }
 
 function openPracticeMenu(type) {
@@ -6130,6 +6137,8 @@ switchWeek(currentWeek);
   let _fadeTimer   = null;
   let _label       = 'Chant';
   let _held        = false;   // chant paused so a spoken voice can be heard
+  let _src         = null;    // which chant is currently set up
+  let _wanted      = false;   // the listener has switched the chant on
 
   const TARGET_VOLUME  = 0.28;
   const FADE_DURATION  = 2000;
@@ -6154,20 +6163,22 @@ switchWeek(currentWeek);
   function _createToggleButton(label) {
     const btn = document.createElement('button');
     btn.id = BTN_ID;
-    btn.setAttribute('aria-label', 'Pause ambient audio');
+    btn.setAttribute('aria-label', 'Play ambient audio');
     btn.style.cssText = BTN_STYLES;
-    btn.innerHTML = ICON_PAUSE + `<span>${label}</span>`;
+    btn.innerHTML = ICON_PLAY + `<span>${label}</span>`;
     btn.addEventListener('mouseover', () => btn.style.background = 'rgba(255,255,255,0.28)');
     btn.addEventListener('mouseout',  () => btn.style.background = 'rgba(255,255,255,0.18)');
     btn.addEventListener('click', () => {
+      if (!_audio) return;
       if (_audio.paused) {
-        _audio.play();
-        btn.setAttribute('aria-label', 'Pause ambient audio');
-        btn.innerHTML = ICON_PAUSE + `<span>${label}</span>`;
+        _wanted = true;
+        _start();
       } else {
+        _wanted = false;
+        _held = false;
+        if (_fadeTimer) { cancelAnimationFrame(_fadeTimer); _fadeTimer = null; }
         _audio.pause();
-        btn.setAttribute('aria-label', 'Play ambient audio');
-        btn.innerHTML = ICON_PLAY + `<span>${label}</span>`;
+        _showPlay();
       }
     });
     return btn;
@@ -6187,40 +6198,62 @@ switchWeek(currentWeek);
     _fadeTimer = requestAnimationFrame(step);
   }
 
+  function _showPlay() {
+    if (!_toggleBtn) return;
+    _toggleBtn.innerHTML = ICON_PLAY + `<span>${_label}</span>`;
+    _toggleBtn.setAttribute('aria-label', 'Play ambient audio');
+  }
+  function _showPause() {
+    if (!_toggleBtn) return;
+    _toggleBtn.innerHTML = ICON_PAUSE + `<span>${_label}</span>`;
+    _toggleBtn.setAttribute('aria-label', 'Pause ambient audio');
+  }
+
+  // Start (or resume) the chant with a gentle fade-in.
+  function _start() {
+    const a = _audio;
+    if (!a) return;
+    if (_fadeTimer) { cancelAnimationFrame(_fadeTimer); _fadeTimer = null; }
+    a.volume = 0;
+    const p = a.play();
+    if (p !== undefined) {
+      p.then(() => {
+        if (_audio !== a) return;
+        _fadeIn(a);
+        _showPause();
+      }).catch(() => { _showPlay(); });
+    } else {
+      _fadeIn(a);
+      _showPause();
+    }
+  }
+
+  // Sets up the chant and its "Chant" control, but stays SILENT until the
+  // listener taps that control. Once they have switched it on, it keeps
+  // playing as they move between screens (and carries over to a different
+  // chant); if they pause it, it stays paused.
   window.initCardAudio = function (src, label) {
     // Cancel any in-flight home-screen welcome audio so chants don't overlap.
     if (window.stopWelcomeAudio) window.stopWelcomeAudio();
-    stopCardAudio();
     label = label || 'Chant';
-    _label = label;
+
+    // Same chant already set up: leave it exactly as the listener has it.
+    if (_audio && _src === src && document.getElementById(BTN_ID)) return;
+
+    const resume = _wanted;
+    stopCardAudio();
+    _wanted = resume;
+    _label  = label;
+    _src    = src;
     _audio         = new Audio(src);
     _audio.loop    = true;
-    _audio.preload = 'auto';
+    _audio.preload = resume ? 'auto' : 'none';
     _audio.setAttribute('disableRemotePlayback', '');
 
-    // Create the control BEFORE attempting playback. Browsers block audio that
-    // isn't tied to a direct user gesture, and previously the .catch() fired
-    // while _toggleBtn was still null — so the button was left showing "pause"
-    // for audio that never started. Now the button always exists to receive the
-    // correct state, and a tap starts the chant if autoplay was refused.
     _toggleBtn = _createToggleButton(label);
     document.body.appendChild(_toggleBtn);
 
-    const p = _audio.play();
-    if (p !== undefined) {
-      p.then(() => {
-        _fadeIn(_audio);
-        if (_toggleBtn) {
-          _toggleBtn.innerHTML = ICON_PAUSE + `<span>${label}</span>`;
-          _toggleBtn.setAttribute('aria-label', 'Pause ambient audio');
-        }
-      }).catch(() => {
-        if (_toggleBtn) {
-          _toggleBtn.innerHTML = ICON_PLAY + `<span>${label}</span>`;
-          _toggleBtn.setAttribute('aria-label', 'Play ambient audio');
-        }
-      });
-    }
+    if (resume) _start();
   };
 
   window.stopCardAudio = function () {
@@ -6230,6 +6263,7 @@ switchWeek(currentWeek);
     if (el) el.remove();
     _toggleBtn = null;
     _held = false;
+    _src  = null;
   };
 
   // Pause the chant while a spoken voice (Brother Jonah) plays, then bring it
@@ -6270,10 +6304,10 @@ switchWeek(currentWeek);
 <script>
 /* ============================================================
    SOUL ENCOUNTERS — HOME SCREEN WELCOME AUDIO
-   Plays the Gregorian chant once per page load as a 30-second
-   fading welcome. Arms on the home screen, fires on the user's
-   first tap (browser autoplay policy requires a user gesture).
-   Automatically cancelled if openPractice() starts a card chant.
+   SWITCHED OFF: this used to play the Gregorian chant as a 30-second
+   fading welcome on the visitor's first tap of the home screen. The
+   chant now plays only when the listener taps the "Chant" control,
+   so the automatic welcome is no longer armed (see _arm below).
    ============================================================ */
 (function () {
   'use strict';
@@ -6344,8 +6378,9 @@ switchWeek(currentWeek);
   function _arm() {
     const home = document.getElementById('homeScreen');
     if (!home) return;
-    // pointerdown captures the gesture early on mobile; { once:true } auto-removes.
-    home.addEventListener('pointerdown', _fire, { once: true, passive: true });
+    // Intentionally not armed: no audio starts by itself. To bring the
+    // automatic welcome back, restore the line below.
+    // home.addEventListener('pointerdown', _fire, { once: true, passive: true });
   }
 
   if (document.readyState === 'loading') {
